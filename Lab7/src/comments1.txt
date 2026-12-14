@@ -1,0 +1,7 @@
+As duas soluções têm o mesmo comportamento para quem olha a saída. Nas duas o buffer fica limitado em 50 itens, o produtor espera quando o buffer está cheio e o consumidor espera quando está vazio. Também nas duas o produtor avisa o buffer quando termina, e quando todos os produtores acabam e o buffer esvazia os consumidores recebem -1 e saem do laço. Testamos com vários números de produtores e consumidores e a quantidade de itens consumidos sempre foi igual à de produzidos, sem o buffer passar de 50.
+
+A diferença está em como as threads são acordadas. Na etapa 1 o synchronized tem uma fila de espera só para o objeto, então produtores e consumidores esperam no mesmo lugar e por isso é preciso usar notifyAll, que acorda todo mundo. Muitas threads acordam, veem que a condição ainda não mudou para elas e voltam a dormir.
+
+Na etapa 2 usamos um ReentrantLock com duas Condition, naoCheio para os produtores e naoVazio para os consumidores. Assim quando um item é inserido só um consumidor é acordado com signal, e quando um item é removido só um produtor é acordado. O signalAll ficou só no fim dos produtores, para todos os consumidores poderem sair. O código fica um pouco maior porque o lock e o unlock são feitos na mão com try e finally.
+
+Nos tempos não vimos diferença entre as duas. Com 1 100 150 1 150 as duas levaram 15,2s, enquanto a serial leva cerca de 30s porque produz tudo antes de consumir. Com 10 100 10 10 10 as duas ficaram em 1,1s. O ganho da etapa 2 é acordar menos threads à toa, o que deve pesar mais com muitas threads disputando o buffer.
